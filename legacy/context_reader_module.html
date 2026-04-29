@@ -1,0 +1,572 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Fira+Code:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f8f6f0;--bg2:#f0ede4;--bg3:#e8e3d8;--bg4:#ddd8cc;
+  --ink:#1c1a14;--ink2:#4a4636;--ink3:#8a8270;--ink4:#b8b0a0;
+  --teal:#1a6b5a;--teal2:#0f4a3d;--teal3:#d4ede8;--teal4:#e8f5f2;
+  --amber:#8a5a1a;--amber2:#f0e8d4;
+  --red:#8a2a1a;--red2:#f5e8e4;
+  --blue:#1a3a6b;--blue2:#e4ecf5;
+  --border:rgba(28,26,20,0.12);--border2:rgba(28,26,20,0.22);
+  --serif:'Playfair Display',Georgia,serif;--mono:'Fira Code',monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#16140f;--bg2:#1e1c16;--bg3:#26231c;--bg4:#2e2b22;
+    --ink:#f0ece0;--ink2:#c8c0a8;--ink3:#8a8270;--ink4:#5a5448;
+    --teal:#4aaf94;--teal2:#2d7a65;--teal3:#0f3028;--teal4:#0a2018;
+    --amber:#c8902a;--amber2:#2a2010;
+    --red:#c85a4a;--red2:#2a1410;
+    --blue:#6a9ad4;--blue2:#101828;
+    --border:rgba(240,236,224,0.1);--border2:rgba(240,236,224,0.2);
+  }
+}
+body{font-family:var(--mono);background:var(--bg);color:var(--ink);font-size:12px;}
+
+/* ── shell ── */
+.shell{display:flex;flex-direction:column;min-height:640px;}
+
+/* ── header ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.hdr-left{display:flex;align-items:baseline;gap:12px;}
+.hdr-title{font-family:var(--serif);font-size:16px;font-weight:400;color:var(--ink);letter-spacing:0.01em;}
+.hdr-sub{font-size:10px;color:var(--ink3);letter-spacing:0.08em;text-transform:uppercase;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--ink4);display:inline-block;margin-right:5px;transition:background .3s;}
+.status-dot.active{background:var(--teal);box-shadow:0 0 0 2px var(--teal3);}
+.status-dot.processing{background:var(--amber);animation:blink 1s infinite;}
+.status-dot.error{background:var(--red);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.status-label{font-size:10px;color:var(--ink3);letter-spacing:0.06em;}
+
+/* ── input strip ── */
+.input-strip{padding:12px 20px;border-bottom:1px solid var(--border);background:var(--bg);display:flex;gap:10px;align-items:flex-start;}
+.input-strip textarea{
+  flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:3px;
+  padding:8px 11px;font-family:var(--mono);font-size:11px;color:var(--ink);
+  outline:none;resize:none;height:68px;line-height:1.6;transition:border-color .15s;
+}
+.input-strip textarea:focus{border-color:var(--teal2);}
+.input-strip textarea::placeholder{color:var(--ink4);}
+.input-strip textarea.valid{border-color:var(--teal2);}
+.input-strip textarea.invalid{border-color:var(--red);}
+.btn-stack{display:flex;flex-direction:column;gap:5px;flex-shrink:0;}
+.btn{padding:6px 13px;border-radius:3px;font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .15s;border:1px solid;white-space:nowrap;text-align:center;}
+.btn-primary{background:var(--teal);border-color:var(--teal2);color:#fff;}
+.btn-primary:hover{background:var(--teal2);}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+.btn-sec{background:var(--bg2);border-color:var(--border2);color:var(--ink2);}
+.btn-sec:hover{background:var(--bg3);color:var(--ink);}
+
+/* ── parsed queue strip ── */
+.queue-strip{display:none;padding:8px 20px;border-bottom:1px solid var(--border);background:var(--teal4);align-items:center;gap:8px;flex-wrap:wrap;}
+.queue-strip.show{display:flex;}
+.q-chip{font-size:10px;padding:2px 8px;border-radius:2px;background:var(--teal3);border:1px solid var(--teal2);color:var(--teal);cursor:pointer;transition:all .15s;}
+.q-chip:hover{background:var(--teal2);color:#fff;}
+.q-chip.active{background:var(--teal);color:#fff;border-color:var(--teal2);}
+.q-label{font-size:10px;color:var(--teal2);letter-spacing:0.06em;text-transform:uppercase;}
+
+/* ── main grid ── */
+.main{display:grid;grid-template-columns:1fr 1fr;flex:1;}
+
+/* ── left: post viewer ── */
+.post-side{border-right:1px solid var(--border);display:flex;flex-direction:column;}
+.post-hdr{padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;}
+.post-hdr-label{font-size:10px;color:var(--ink3);letter-spacing:0.08em;text-transform:uppercase;}
+.post-nav{display:flex;gap:4px;}
+.nav-btn{padding:2px 8px;border:1px solid var(--border2);border-radius:2px;background:none;font-family:var(--mono);font-size:11px;color:var(--ink3);cursor:pointer;transition:all .15s;}
+.nav-btn:hover{background:var(--bg3);color:var(--ink);}
+.nav-btn:disabled{opacity:.3;cursor:default;}
+
+.post-body{padding:16px;overflow-y:auto;flex:1;max-height:420px;}
+.post-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:10px;color:var(--ink4);text-align:center;}
+.post-empty .glyph{font-family:var(--serif);font-size:40px;opacity:.2;font-style:italic;}
+.post-empty p{font-size:11px;line-height:1.7;max-width:180px;color:var(--ink3);}
+
+.post-platform{display:inline-block;font-size:9px;padding:2px 7px;border-radius:2px;margin-bottom:8px;letter-spacing:0.06em;text-transform:uppercase;}
+.pp-reddit{background:rgba(255,100,0,0.1);color:#d45a00;border:1px solid rgba(255,100,0,0.2);}
+.pp-twitter{background:var(--blue2);color:var(--blue);border:1px solid rgba(26,58,107,0.2);}
+.pp-linkedin{background:var(--blue2);color:var(--blue);border:1px solid rgba(26,58,107,0.2);}
+.pp-news{background:var(--amber2);color:var(--amber);border:1px solid rgba(138,90,26,0.2);}
+.pp-quora{background:var(--red2);color:var(--red);border:1px solid rgba(138,42,26,0.2);}
+
+.post-title{font-family:var(--serif);font-size:16px;font-weight:400;color:var(--ink);line-height:1.4;margin-bottom:8px;}
+.post-meta{font-size:10px;color:var(--ink3);margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;}
+.post-content{font-size:12px;color:var(--ink2);line-height:1.8;border-left:2px solid var(--border2);padding-left:12px;font-family:var(--mono);}
+.post-index{font-size:10px;color:var(--ink3);margin-bottom:8px;}
+
+.analyze-bar{padding:10px 16px;border-top:1px solid var(--border);background:var(--bg2);display:flex;gap:8px;align-items:center;}
+.analyze-btn{flex:1;padding:8px;background:var(--teal);border:none;border-radius:3px;font-family:var(--mono);font-size:11px;color:#fff;cursor:pointer;letter-spacing:0.04em;transition:background .15s;}
+.analyze-btn:hover{background:var(--teal2);}
+.analyze-btn:disabled{opacity:.35;cursor:not-allowed;}
+.analyze-all-btn{padding:8px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:3px;font-family:var(--mono);font-size:11px;color:var(--ink2);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.analyze-all-btn:hover{background:var(--bg4);color:var(--ink);}
+.analyze-all-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* ── right: analysis output ── */
+.analysis-side{display:flex;flex-direction:column;}
+.analysis-hdr{padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;}
+.analysis-hdr-label{font-size:10px;color:var(--ink3);letter-spacing:0.08em;text-transform:uppercase;}
+.copy-btn{font-size:10px;padding:2px 8px;border:1px solid var(--border2);border-radius:2px;background:transparent;color:var(--ink3);cursor:pointer;font-family:var(--mono);transition:all .15s;}
+.copy-btn:hover{border-color:var(--teal);color:var(--teal);}
+
+.analysis-body{padding:16px;overflow-y:auto;flex:1;max-height:420px;display:flex;flex-direction:column;gap:14px;}
+.analysis-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:10px;color:var(--ink4);text-align:center;}
+.analysis-empty .glyph{font-family:var(--serif);font-size:40px;opacity:.2;font-style:italic;}
+.analysis-empty p{font-size:11px;line-height:1.7;max-width:180px;color:var(--ink3);}
+
+/* analysis sections */
+.a-section{border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+.a-section-hdr{padding:6px 11px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink3);display:flex;align-items:center;justify-content:space-between;}
+.a-section-body{padding:10px 12px;font-size:12px;color:var(--ink2);line-height:1.7;}
+.a-section-body.serif-body{font-family:var(--serif);font-size:13px;font-style:italic;color:var(--ink);line-height:1.8;}
+
+.angle-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:2px;margin:3px 3px 0 0;}
+.angle-story{background:rgba(138,90,26,0.1);color:var(--amber);border:1px solid rgba(138,90,26,0.2);}
+.angle-provoke{background:var(--red2);color:var(--red);border:1px solid rgba(138,42,26,0.2);}
+.angle-inform{background:var(--teal4);color:var(--teal);border:1px solid rgba(26,107,90,0.2);}
+.angle-question{background:var(--blue2);color:var(--blue);border:1px solid rgba(26,58,107,0.2);}
+
+.sentiment-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:6px;}
+.sent-neg{background:#c85a4a;}.sent-neu{background:var(--ink4);}.sent-pos{background:var(--teal);}
+
+.key-entity{display:inline-block;font-size:10px;padding:2px 7px;background:var(--bg3);border:1px solid var(--border2);border-radius:2px;margin:2px;color:var(--ink2);}
+
+.processing-indicator{display:flex;align-items:center;gap:8px;padding:20px;color:var(--ink3);font-size:11px;}
+.spinner{width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--teal);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* export footer */
+.export-footer{padding:10px 20px;border-top:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;}
+.export-stats{font-size:10px;color:var(--ink3);}
+.export-stats b{color:var(--teal);}
+.err-bar{padding:6px 20px;background:var(--red2);border-top:1px solid rgba(138,42,26,0.2);font-size:11px;color:var(--red);display:none;}
+.err-bar.show{display:block;}
+</style>
+
+<div class="shell">
+
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hdr-left">
+      <span class="hdr-title">Context reader</span>
+      <span class="hdr-sub">Module 3 of 6</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span class="status-dot" id="status-dot"></span>
+      <span class="status-label" id="status-label">Awaiting queue</span>
+    </div>
+  </div>
+
+  <!-- Queue JSON input -->
+  <div class="input-strip">
+    <textarea id="queue-input" placeholder="Paste the crawler queue JSON from Module 2 here, then click Parse Queue. Or click Load demo to try with sample data."></textarea>
+    <div class="btn-stack">
+      <button class="btn btn-primary" onclick="parseQueue()">Parse queue</button>
+      <button class="btn btn-sec" onclick="loadDemo()">Load demo</button>
+    </div>
+  </div>
+
+  <!-- Parsed post chips -->
+  <div class="queue-strip" id="queue-strip">
+    <span class="q-label">Posts ↓</span>
+  </div>
+
+  <div class="main">
+
+    <!-- LEFT: post viewer -->
+    <div class="post-side">
+      <div class="post-hdr">
+        <span class="post-hdr-label">Post viewer</span>
+        <div class="post-nav">
+          <button class="nav-btn" id="prev-btn" onclick="navigate(-1)" disabled>←</button>
+          <button class="nav-btn" id="next-btn" onclick="navigate(1)" disabled>→</button>
+        </div>
+      </div>
+      <div class="post-body" id="post-body">
+        <div class="post-empty">
+          <div class="glyph">¶</div>
+          <p>Load a crawler queue to begin reading posts.</p>
+        </div>
+      </div>
+      <div class="analyze-bar">
+        <button class="analyze-btn" id="analyze-btn" onclick="analyzeCurrentPost()" disabled>Analyse this post →</button>
+        <button class="analyze-all-btn" id="analyze-all-btn" onclick="analyzeAll()" disabled>Analyse all</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: analysis output -->
+    <div class="analysis-side">
+      <div class="analysis-hdr">
+        <span class="analysis-hdr-label">Context analysis</span>
+        <button class="copy-btn" id="copy-analysis-btn" onclick="copyAnalysis()" style="display:none;">Copy JSON</button>
+      </div>
+      <div class="analysis-body" id="analysis-body">
+        <div class="analysis-empty">
+          <div class="glyph">◈</div>
+          <p>Select a post and click "Analyse" to extract context.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="err-bar" id="err-bar"></div>
+
+  <!-- Export footer -->
+  <div class="export-footer">
+    <div class="export-stats"><b id="ex-analysed">0</b> analysed · <b id="ex-total">0</b> in queue · ready for Comment Generator</div>
+    <button class="btn btn-primary" id="export-btn" onclick="exportAll()" disabled style="font-size:10px;padding:5px 14px;">Export to Comment Generator →</button>
+  </div>
+
+</div>
+
+<script>
+// ── state ──
+let posts = [];
+let currentIdx = 0;
+let analyses = {}; // post_id → analysis object
+let analysing = false;
+
+// ── demo queue (mirrors crawler output format) ──
+const DEMO_QUEUE = {
+  campaign_id: "cmp_DEMO01",
+  campaign_name: "AI in Healthcare Q3",
+  topic: "How AI is changing diagnostics for small clinics in rural areas",
+  destination_url: "https://yourblog.com/ai-rural-healthcare",
+  promotion_intensity: "subtle",
+  exported_at: new Date().toISOString(),
+  queued_posts: [
+    {post_id:'p02',campaign_id:'cmp_DEMO01',platform:'reddit',title:"Anyone else using AI for differential diagnosis in a small practice?",url:'https://reddit.com/r/medicine/ai',snippet:"I'm a GP in a rural area experimenting with a few tools. Curious what others have found in real-world settings. The accuracy seems promising but workflow integration is rough.",reach_score:74,relevance_score:96,combined_score:87,content_type:'thread',status:'pending_context_read'},
+    {post_id:'p07',campaign_id:'cmp_DEMO01',platform:'linkedin',title:"We deployed an AI diagnostic assistant in 3 rural clinics. Here is what happened.",url:'https://linkedin.com/pulse/ai-case-study',snippet:"Six months of real-world data from clinics in Montana, Wyoming, and South Dakota. Misdiagnosis rates dropped 28%. Staff satisfaction was mixed. The surprising finding: experienced nurses adapted faster than younger physicians.",reach_score:72,relevance_score:97,combined_score:87,content_type:'article',status:'pending_context_read'},
+    {post_id:'p09',campaign_id:'cmp_DEMO01',platform:'news',title:"Study: AI reduces diagnostic errors by 34% in under-resourced clinics",url:'https://nejm.org/ai-errors',snippet:"A multi-site randomised trial shows a significant reduction in misdiagnosis rates when AI tools are used alongside physicians in resource-constrained settings. The study followed 1,200 patients across 14 clinics over 18 months.",reach_score:94,relevance_score:95,combined_score:95,content_type:'article',status:'pending_context_read'},
+    {post_id:'p06',campaign_id:'cmp_DEMO01',platform:'reddit',title:"Skeptical of AI in medicine — convince me it is not just hype for rural docs",url:'https://reddit.com/r/health/skeptic',snippet:"I keep seeing breathless coverage but haven't seen real outcome data for rural settings specifically. Every study seems to be from well-funded urban academic hospitals. Change my mind.",reach_score:61,relevance_score:89,combined_score:79,content_type:'thread',status:'pending_context_read'},
+    {post_id:'p03',campaign_id:'cmp_DEMO01',platform:'linkedin',title:"The real barrier to AI adoption in rural healthcare isn't the technology",url:'https://linkedin.com/post/ai-barrier',snippet:"After speaking with 40+ clinic directors the consistent theme wasn't cost or capability. It was change management, workflow disruption, and fear of liability. The technology is ready. The organisations are not.",reach_score:68,relevance_score:88,combined_score:81,content_type:'post',status:'pending_context_read'},
+  ]
+};
+
+// ── parse queue JSON from textarea ──
+function parseQueue() {
+  const raw = document.getElementById('queue-input').value.trim();
+  const ta = document.getElementById('queue-input');
+  if (!raw) { showErr('Nothing to parse — paste the crawler queue JSON first.'); return; }
+  let data;
+  try { data = JSON.parse(raw); }
+  catch(e) { ta.classList.add('invalid'); showErr('Invalid JSON: ' + e.message); return; }
+  if (!data.queued_posts || !Array.isArray(data.queued_posts) || !data.queued_posts.length) {
+    ta.classList.add('invalid');
+    showErr('No queued_posts found. Make sure you export the queue from the Source Crawler first.');
+    return;
+  }
+  ta.classList.remove('invalid'); ta.classList.add('valid');
+  hideErr();
+  loadPosts(data);
+}
+
+function loadDemo() {
+  document.getElementById('queue-input').value = JSON.stringify(DEMO_QUEUE, null, 2);
+  document.getElementById('queue-input').classList.add('valid');
+  hideErr();
+  loadPosts(DEMO_QUEUE);
+}
+
+function loadPosts(data) {
+  posts = data.queued_posts;
+  analyses = {};
+  currentIdx = 0;
+
+  // build chips
+  const strip = document.getElementById('queue-strip');
+  strip.innerHTML = '<span class="q-label">Posts ↓</span>';
+  posts.forEach((p, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'q-chip' + (i === 0 ? ' active' : '');
+    chip.dataset.idx = i;
+    chip.textContent = (i+1) + '. ' + p.title.substring(0, 28) + (p.title.length > 28 ? '…' : '');
+    chip.addEventListener('click', () => { currentIdx = i; renderPost(); syncChips(); });
+    strip.appendChild(chip);
+  });
+  strip.classList.add('show');
+
+  document.getElementById('ex-total').textContent = posts.length;
+  document.getElementById('analyze-btn').disabled = false;
+  document.getElementById('analyze-all-btn').disabled = false;
+  document.getElementById('prev-btn').disabled = false;
+  document.getElementById('next-btn').disabled = false;
+
+  setStatus('active', posts.length + ' posts loaded');
+  renderPost();
+}
+
+// ── navigation ──
+function navigate(dir) {
+  currentIdx = Math.max(0, Math.min(posts.length - 1, currentIdx + dir));
+  renderPost();
+  syncChips();
+}
+
+function syncChips() {
+  document.querySelectorAll('.q-chip').forEach((c, i) => {
+    c.classList.toggle('active', i === currentIdx);
+  });
+}
+
+// ── render current post ──
+function renderPost() {
+  if (!posts.length) return;
+  const p = posts[currentIdx];
+  const hasAnalysis = !!analyses[p.post_id];
+  const pbClass = {reddit:'pp-reddit',twitter:'pp-twitter',linkedin:'pp-linkedin',news:'pp-news',quora:'pp-quora'}[p.platform]||'pp-news';
+  const pbLabel = {reddit:'Reddit',twitter:'Twitter/X',linkedin:'LinkedIn',news:'News',quora:'Quora'}[p.platform]||p.platform;
+
+  document.getElementById('post-body').innerHTML = `
+    <div class="post-index">Post ${currentIdx+1} of ${posts.length} · ${hasAnalysis ? '<span style="color:var(--teal)">✓ analysed</span>' : 'not yet analysed'}</div>
+    <span class="post-platform ${pbClass}">${pbLabel}</span>
+    <div class="post-title">${p.title}</div>
+    <div class="post-meta">
+      <span>${p.domain||p.url}</span>
+      <span>Reach: ${p.reach_score}</span>
+      <span>Relevance: ${p.relevance_score}</span>
+      <span>${p.content_type}</span>
+    </div>
+    <div class="post-content">${p.snippet}</div>
+  `;
+
+  document.getElementById('analyze-btn').textContent = hasAnalysis ? 'Re-analyse →' : 'Analyse this post →';
+
+  if (hasAnalysis) {
+    renderAnalysis(analyses[p.post_id]);
+  } else {
+    document.getElementById('analysis-body').innerHTML = `
+      <div class="analysis-empty">
+        <div class="glyph">◈</div>
+        <p>Click "Analyse this post" to extract context with AI.</p>
+      </div>`;
+    document.getElementById('copy-analysis-btn').style.display = 'none';
+  }
+}
+
+// ── analyse single post ──
+async function analyzeCurrentPost() {
+  if (!posts.length || analysing) return;
+  const p = posts[currentIdx];
+  await analyzePost(p);
+  renderPost();
+  syncStats();
+}
+
+async function analyzeAll() {
+  if (!posts.length || analysing) return;
+  for (let i = 0; i < posts.length; i++) {
+    currentIdx = i;
+    syncChips();
+    renderPost();
+    await analyzePost(posts[i]);
+    renderPost();
+    syncStats();
+  }
+}
+
+async function analyzePost(p) {
+  if (analyses[p.post_id]) return; // skip if already done
+  analysing = true;
+  setStatus('processing', 'Analysing: ' + p.title.substring(0,30) + '…');
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('analyze-all-btn').disabled = true;
+
+  document.getElementById('analysis-body').innerHTML = `
+    <div class="processing-indicator">
+      <div class="spinner"></div>
+      Reading and extracting context…
+    </div>`;
+
+  const systemPrompt = `You are a content analyst. Given a social media post or article snippet, extract structured context to help a comment writer craft a genuinely useful, authentic reply.
+
+Respond ONLY with valid JSON, no markdown, no backticks:
+{
+  "summary": "2-3 sentence plain-language summary of the core argument or question",
+  "main_claim": "The single most important claim or question in the post (1 sentence)",
+  "sentiment": {"negative": 0-100, "neutral": 0-100, "positive": 0-100},
+  "key_entities": ["up to 6 named topics, people, orgs, or concepts"],
+  "conversation_angles": [
+    {"type": "storytelling|provocative|informative|question", "angle": "A specific angle a commenter could take (1 sentence)"}
+  ],
+  "comment_hooks": ["2-3 specific phrases or facts from the post a commenter could respond to directly"],
+  "audience_sophistication": "novice|intermediate|expert",
+  "engagement_opportunity": "high|medium|low",
+  "recommended_tone": "conversational|authoritative|empathetic|challenging",
+  "word_count_suggestion": 50-200
+}`;
+
+  const userMsg = `Platform: ${p.platform}
+Title: ${p.title}
+Content: ${p.snippet}
+Relevance score: ${p.relevance_score}
+Reach score: ${p.reach_score}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(raw);
+    parsed.post_id = p.post_id;
+    parsed.post_title = p.title;
+    parsed.platform = p.platform;
+    parsed.url = p.url;
+    parsed.reach_score = p.reach_score;
+    parsed.relevance_score = p.relevance_score;
+    parsed.combined_score = p.combined_score;
+    parsed.analysed_at = new Date().toISOString();
+    analyses[p.post_id] = parsed;
+    setStatus('active', Object.keys(analyses).length + ' of ' + posts.length + ' analysed');
+  } catch(e) {
+    showErr('Analysis failed: ' + e.message);
+    setStatus('error', 'Analysis error');
+  } finally {
+    analysing = false;
+    document.getElementById('analyze-btn').disabled = false;
+    document.getElementById('analyze-all-btn').disabled = false;
+  }
+}
+
+// ── render analysis ──
+function renderAnalysis(a) {
+  const sentTotal = (a.sentiment?.negative||0) + (a.sentiment?.neutral||0) + (a.sentiment?.positive||0) || 100;
+  const sentNeg = Math.round((a.sentiment?.negative||0)/sentTotal*100);
+  const sentNeu = Math.round((a.sentiment?.neutral||0)/sentTotal*100);
+  const sentPos = Math.round((a.sentiment?.positive||0)/sentTotal*100);
+
+  const angleTypeClass = {storytelling:'angle-story',provocative:'angle-provoke',informative:'angle-inform',question:'angle-question'};
+
+  const engColor = {high:'var(--teal)',medium:'var(--amber)',low:'var(--ink3)'}[a.engagement_opportunity]||'var(--ink3)';
+  const sophColor = {expert:'var(--teal)',intermediate:'var(--amber)',novice:'var(--ink3)'}[a.audience_sophistication]||'var(--ink3)';
+
+  document.getElementById('analysis-body').innerHTML = `
+    <div class="a-section">
+      <div class="a-section-hdr">Summary</div>
+      <div class="a-section-body serif-body">${a.summary || '—'}</div>
+    </div>
+
+    <div class="a-section">
+      <div class="a-section-hdr">Main claim / question</div>
+      <div class="a-section-body">${a.main_claim || '—'}</div>
+    </div>
+
+    <div class="a-section">
+      <div class="a-section-hdr">Sentiment</div>
+      <div class="a-section-body">
+        <div style="display:flex;gap:12px;font-size:10px;margin-bottom:5px;">
+          <span style="color:var(--red)">neg ${sentNeg}%</span>
+          <span style="color:var(--ink3)">neu ${sentNeu}%</span>
+          <span style="color:var(--teal)">pos ${sentPos}%</span>
+        </div>
+        <div class="sentiment-bar">
+          <div class="sent-neg" style="width:${sentNeg}%"></div>
+          <div class="sent-neu" style="width:${sentNeu}%"></div>
+          <div class="sent-pos" style="width:${sentPos}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="a-section">
+      <div class="a-section-hdr">Key entities</div>
+      <div class="a-section-body">${(a.key_entities||[]).map(e=>`<span class="key-entity">${e}</span>`).join('')}</div>
+    </div>
+
+    <div class="a-section">
+      <div class="a-section-hdr">Comment angles</div>
+      <div class="a-section-body" style="display:flex;flex-direction:column;gap:7px;">
+        ${(a.conversation_angles||[]).map(ca=>`
+          <div>
+            <span class="angle-tag ${angleTypeClass[ca.type]||'angle-inform'}">${ca.type}</span>
+            <span style="font-size:11px;color:var(--ink2);margin-left:5px;">${ca.angle}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="a-section">
+      <div class="a-section-hdr">Comment hooks</div>
+      <div class="a-section-body" style="display:flex;flex-direction:column;gap:5px;">
+        ${(a.comment_hooks||[]).map(h=>`<div style="font-size:11px;color:var(--ink2);padding-left:10px;border-left:2px solid var(--border2);">"${h}"</div>`).join('')}
+      </div>
+    </div>
+
+    <div class="a-section">
+      <div class="a-section-hdr">Writing guidance</div>
+      <div class="a-section-body" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">
+        <div><span style="color:var(--ink3)">Audience</span><br><b style="color:${sophColor}">${a.audience_sophistication||'—'}</b></div>
+        <div><span style="color:var(--ink3)">Opportunity</span><br><b style="color:${engColor}">${a.engagement_opportunity||'—'}</b></div>
+        <div><span style="color:var(--ink3)">Recommended tone</span><br><b style="color:var(--ink)">${a.recommended_tone||'—'}</b></div>
+        <div><span style="color:var(--ink3)">Target length</span><br><b style="color:var(--ink)">${a.word_count_suggestion||'—'} words</b></div>
+      </div>
+    </div>
+  `;
+  document.getElementById('copy-analysis-btn').style.display = 'inline-block';
+}
+
+// ── helpers ──
+function setStatus(state, label) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot ' + state;
+  document.getElementById('status-label').textContent = label;
+}
+
+function showErr(msg) {
+  const el = document.getElementById('err-bar');
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('show');
+}
+function hideErr() { document.getElementById('err-bar').classList.remove('show'); }
+
+function syncStats() {
+  const n = Object.keys(analyses).length;
+  document.getElementById('ex-analysed').textContent = n;
+  document.getElementById('export-btn').disabled = n === 0;
+}
+
+function copyAnalysis() {
+  const p = posts[currentIdx];
+  if (!p || !analyses[p.post_id]) return;
+  navigator.clipboard.writeText(JSON.stringify(analyses[p.post_id], null, 2)).then(() => {
+    const btn = document.getElementById('copy-analysis-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy JSON', 1500);
+  });
+}
+
+function exportAll() {
+  const data = {
+    campaign_id: DEMO_QUEUE.campaign_id,
+    exported_at: new Date().toISOString(),
+    analysed_posts: Object.values(analyses)
+  };
+
+  // try to read campaign from pasted queue
+  try {
+    const raw = document.getElementById('queue-input').value.trim();
+    if (raw) {
+      const q = JSON.parse(raw);
+      data.campaign_id = q.campaign_id || data.campaign_id;
+      data.campaign_name = q.campaign_name;
+      data.topic = q.topic;
+      data.destination_url = q.destination_url;
+      data.promotion_intensity = q.promotion_intensity;
+    }
+  } catch(e) {}
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download = `context_reader_${data.campaign_id||'export'}.json`;
+  a.click();
+}
+</script>

@@ -1,0 +1,612 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0f0e;--bg2:#141714;--bg3:#1c1f1c;--bg4:#242724;
+  --fg:#d4dbd4;--fg2:#8a9a8a;--fg3:#4a5a4a;
+  --green:#4caf7d;--green2:#2d7a52;--green3:#1a4a32;
+  --amber:#c8a84b;--amber2:#8a6e28;
+  --red:#c85a4a;--red2:rgba(200,90,74,0.15);
+  --blue:#4a8ac8;
+  --border:rgba(74,175,125,0.15);--border2:rgba(74,175,125,0.28);
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+body{font-family:var(--mono);background:var(--bg);color:var(--fg);font-size:12px;line-height:1.6;}
+.terminal{display:flex;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.topbar-left{display:flex;align-items:center;gap:10px;}
+.dot{width:8px;height:8px;border-radius:50%;}
+.dot.g{background:var(--green);}.dot.a{background:var(--amber);}.dot.r{background:var(--red);}
+.module-id{font-size:10px;color:var(--fg2);letter-spacing:0.1em;}
+.pill{font-size:10px;padding:2px 8px;border-radius:2px;border:1px solid var(--border2);color:var(--green);letter-spacing:0.06em;}
+.pill.running{color:var(--amber);border-color:var(--amber2);animation:pulse 1.2s infinite;}
+.pill.error{color:var(--red);border-color:rgba(200,90,74,0.4);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* config bar */
+.config-bar{padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:flex-start;gap:10px;}
+.config-label{font-size:10px;color:var(--fg3);padding-top:3px;white-space:nowrap;letter-spacing:0.06em;}
+.config-input{
+  flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:2px;
+  padding:6px 9px;font-family:var(--mono);font-size:11px;color:var(--fg);
+  outline:none;resize:none;height:70px;line-height:1.5;transition:border-color .15s;
+}
+.config-input:focus{border-color:var(--green2);}
+.config-input::placeholder{color:var(--fg3);}
+.config-input.valid{border-color:var(--green2);}
+.config-input.invalid{border-color:rgba(200,90,74,0.5);}
+
+.btn-col{display:flex;flex-direction:column;gap:5px;}
+.btn{padding:5px 12px;background:var(--green3);border:1px solid var(--green2);border-radius:2px;color:var(--green);font-family:var(--mono);font-size:11px;cursor:pointer;white-space:nowrap;transition:all .15s;text-align:center;}
+.btn:hover{background:var(--green2);color:#fff;}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.btn.sec{background:var(--bg4);color:var(--fg2);border-color:var(--border2);}
+.btn.sec:hover{background:var(--bg3);color:var(--fg);}
+
+/* parsed config display */
+.cfg-parsed{padding:6px 16px;border-bottom:1px solid var(--border);background:var(--bg3);display:none;flex-wrap:wrap;gap:8px;align-items:center;}
+.cfg-parsed.show{display:flex;}
+.cfg-chip{font-size:10px;color:var(--fg2);background:var(--bg4);border:1px solid var(--border);border-radius:2px;padding:2px 7px;}
+.cfg-chip b{color:var(--green);}
+.cfg-err{padding:6px 16px;border-bottom:1px solid var(--border);background:rgba(200,90,74,0.08);display:none;font-size:11px;color:var(--red);}
+.cfg-err.show{display:block;}
+
+/* main layout */
+.main{display:grid;grid-template-columns:200px 1fr;}
+.controls{border-right:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);}
+.ctrl-section{display:flex;flex-direction:column;gap:6px;}
+.ctrl-label{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--fg3);padding-bottom:4px;border-bottom:1px solid var(--border);}
+.src-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0;}
+.src-name{font-size:11px;color:var(--fg2);}
+.src-name.from-cfg{color:var(--green);}
+.tog{width:28px;height:14px;background:var(--bg4);border:1px solid var(--border2);border-radius:7px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.tog.on{background:var(--green3);border-color:var(--green2);}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:var(--fg3);transition:transform .2s,background .2s;}
+.tog.on::after{transform:translateX(14px);background:var(--green);}
+.ctrl-input{background:var(--bg3);border:1px solid var(--border);border-radius:2px;padding:5px 8px;font-family:var(--mono);font-size:11px;color:var(--fg);outline:none;width:100%;}
+.ctrl-input:focus{border-color:var(--green2);}
+.reach-row{display:flex;align-items:center;gap:8px;}
+.reach-val{font-size:11px;color:var(--green);min-width:24px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--bg4);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--green);cursor:pointer;}
+.crawl-btn{padding:8px;background:var(--green3);border:1px solid var(--green2);border-radius:2px;color:var(--green);font-family:var(--mono);font-size:11px;cursor:pointer;text-align:center;letter-spacing:0.06em;transition:all .15s;}
+.crawl-btn:hover{background:var(--green2);color:#fff;}
+.crawl-btn:disabled{opacity:.4;cursor:not-allowed;}
+.stat-row{display:flex;justify-content:space-between;font-size:10px;}
+.stat-key{color:var(--fg3);}.stat-val{color:var(--green);}
+
+/* feed */
+.feed-wrap{display:flex;flex-direction:column;overflow:hidden;}
+.feed-toolbar{padding:7px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--bg2);flex-shrink:0;}
+.feed-toolbar-label{font-size:10px;color:var(--fg3);flex:1;}
+.feed{padding:12px;overflow-y:auto;height:400px;display:flex;flex-direction:column;gap:8px;}
+.feed-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;color:var(--fg3);text-align:center;}
+.feed-empty .icon{font-size:28px;opacity:.2;}
+.feed-empty p{font-size:11px;line-height:1.7;max-width:210px;}
+
+.log-line{font-size:10px;padding:1px 0;}
+.log-line .ts{color:var(--fg3);margin-right:6px;}
+.log-line .msg{color:var(--fg2);}
+.log-line.ok .msg{color:var(--green);}
+.log-line.warn .msg{color:var(--amber);}
+.log-line.err-line .msg{color:var(--red);}
+
+/* cards */
+.card{border:1px solid var(--border);border-radius:3px;background:var(--bg2);transition:border-color .15s;}
+.card.is-queued{border-color:var(--green2);background:var(--bg3);}
+.card.is-skipped{opacity:.4;}
+.card-hdr{display:flex;align-items:flex-start;gap:8px;padding:9px 11px 4px;}
+.pbadge{font-size:9px;padding:2px 5px;border-radius:2px;letter-spacing:0.05em;white-space:nowrap;margin-top:2px;flex-shrink:0;}
+.pb-reddit{background:rgba(255,100,0,0.12);color:#ff6400;border:1px solid rgba(255,100,0,0.2);}
+.pb-twitter{background:rgba(74,138,200,0.12);color:var(--blue);border:1px solid rgba(74,138,200,0.2);}
+.pb-linkedin{background:rgba(74,138,200,0.15);color:#5a9fd4;border:1px solid rgba(74,138,200,0.25);}
+.pb-news{background:rgba(200,168,75,0.12);color:var(--amber);border:1px solid rgba(200,168,75,0.2);}
+.pb-quora{background:rgba(180,50,50,0.12);color:#d47070;border:1px solid rgba(180,50,50,0.2);}
+.card-title{font-size:12px;color:var(--fg);line-height:1.4;font-family:var(--sans);font-weight:400;}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;padding:2px 11px 5px;font-size:10px;color:var(--fg3);}
+.card-meta span{color:var(--fg2);}
+.card-snippet{padding:0 11px 7px;font-size:11px;color:var(--fg3);font-family:var(--sans);line-height:1.5;}
+.score-row{display:flex;align-items:center;gap:6px;padding:0 11px 7px;font-size:10px;color:var(--fg3);}
+.sbar{flex:1;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.sbar-fill{height:100%;border-radius:2px;transition:width .4s ease;}
+.card-actions{display:flex;border-top:1px solid var(--border);}
+.ca-btn{flex:1;padding:6px 4px;text-align:center;font-size:10px;cursor:pointer;background:none;border:none;font-family:var(--mono);letter-spacing:0.04em;color:var(--fg3);transition:background .15s;}
+.ca-btn:hover{background:var(--bg3);}
+.ca-btn.q-btn{color:var(--green);}.ca-btn.q-btn:hover{background:var(--green3);}
+.ca-btn.s-btn{color:var(--red);}.ca-btn.s-btn:hover{background:var(--red2);}
+.ca-btn:not(:last-child){border-right:1px solid var(--border);}
+.ca-btn:disabled{opacity:.3;cursor:default;}
+.stag{font-size:9px;padding:1px 5px;border-radius:2px;margin-left:5px;vertical-align:middle;}
+.stag-q{background:var(--green3);border:1px solid var(--green2);color:var(--green);}
+.stag-s{background:rgba(200,90,74,0.12);border:1px solid rgba(200,90,74,0.3);color:var(--red);}
+
+/* export bar */
+.export-bar{padding:9px 16px;border-top:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.export-stats{font-size:10px;color:var(--fg3);}
+.export-stats b{color:var(--green);}
+</style>
+
+<div class="terminal">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="dot r"></div><div class="dot a"></div><div class="dot g"></div>
+      <span class="module-id">MODULE 2 · SOURCE_CRAWLER · v0.3</span>
+    </div>
+    <span class="pill" id="pill">AWAITING CONFIG</span>
+  </div>
+
+  <!-- Config paste area -->
+  <div class="config-bar">
+    <span class="config-label">CONFIG JSON ↓</span>
+    <textarea class="config-input" id="cfg-input"
+      placeholder="Paste your Campaign Config JSON here, then click Parse. Or click Load demo to try with sample data."></textarea>
+    <div class="btn-col">
+      <button class="btn" onclick="parseConfig()">Parse JSON</button>
+      <button class="btn sec" onclick="loadDemo()">Load demo</button>
+    </div>
+  </div>
+
+  <!-- Parsed config summary (shown after successful parse) -->
+  <div class="cfg-parsed" id="cfg-parsed"></div>
+  <div class="cfg-err" id="cfg-err"></div>
+
+  <div class="main">
+    <!-- Controls -->
+    <div class="controls">
+      <div class="ctrl-section">
+        <div class="ctrl-label">Active sources</div>
+        <div class="src-row"><span class="src-name" id="src-news-lbl">Google News</span><div class="tog on" data-src="news" id="tog-news"></div></div>
+        <div class="src-row"><span class="src-name" id="src-search-lbl">Google Search</span><div class="tog on" data-src="search" id="tog-search"></div></div>
+        <div class="src-row"><span class="src-name" id="src-reddit-lbl">Reddit</span><div class="tog on" data-src="reddit" id="tog-reddit"></div></div>
+        <div class="src-row"><span class="src-name" id="src-twitter-lbl">Twitter/X</span><div class="tog on" data-src="twitter" id="tog-twitter"></div></div>
+        <div class="src-row"><span class="src-name" id="src-linkedin-lbl">LinkedIn</span><div class="tog on" data-src="linkedin" id="tog-linkedin"></div></div>
+        <div class="src-row"><span class="src-name" id="src-quora-lbl">Quora</span><div class="tog on" data-src="quora" id="tog-quora"></div></div>
+      </div>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">Filters</div>
+        <div style="font-size:10px;color:var(--fg3);margin-bottom:2px;">Min reach score</div>
+        <div class="reach-row">
+          <input type="range" id="reach-slider" min="0" max="100" value="40">
+          <span class="reach-val" id="reach-disp">40</span>
+        </div>
+        <div style="font-size:10px;color:var(--fg3);margin:6px 0 2px;">Max results</div>
+        <input class="ctrl-input" type="number" id="max-results" value="12" min="3" max="30">
+      </div>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">From config</div>
+        <div class="stat-row"><span class="stat-key">id</span><span class="stat-val" id="s-id">—</span></div>
+        <div class="stat-row"><span class="stat-key">name</span><span class="stat-val" id="s-name" title="" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span></div>
+        <div class="stat-row"><span class="stat-key">keywords</span><span class="stat-val" id="s-kw">—</span></div>
+        <div class="stat-row"><span class="stat-key">platforms</span><span class="stat-val" id="s-plat">—</span></div>
+        <div class="stat-row"><span class="stat-key">intensity</span><span class="stat-val" id="s-int">—</span></div>
+        <div class="stat-row"><span class="stat-key">max/day</span><span class="stat-val" id="s-mpd">—</span></div>
+      </div>
+
+      <button class="crawl-btn" id="crawl-btn" onclick="runCrawl()" disabled>▶ Run crawler</button>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">Session stats</div>
+        <div class="stat-row"><span class="stat-key">found</span><span class="stat-val" id="st-found">0</span></div>
+        <div class="stat-row"><span class="stat-key">queued</span><span class="stat-val" id="st-queued">0</span></div>
+        <div class="stat-row"><span class="stat-key">skipped</span><span class="stat-val" id="st-skip">0</span></div>
+        <div class="stat-row"><span class="stat-key">deduped</span><span class="stat-val" id="st-dedup">0</span></div>
+      </div>
+    </div>
+
+    <!-- Feed -->
+    <div class="feed-wrap">
+      <div class="feed-toolbar">
+        <span class="feed-toolbar-label" id="toolbar-label">No results yet</span>
+        <button class="btn" id="queue-all-btn" style="font-size:10px;padding:3px 10px;" onclick="queueAll()" disabled>Queue all</button>
+        <button class="btn sec" id="clear-btn" style="font-size:10px;padding:3px 10px;" onclick="clearAll()" disabled>Clear</button>
+      </div>
+      <div class="feed" id="feed">
+        <div class="feed-empty">
+          <div class="icon">⌁</div>
+          <p>Paste your Campaign Config JSON above and click Parse, then run the crawler.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="export-bar">
+    <div class="export-stats"><b id="ex-q">0</b> queued · <b id="ex-t">0</b> found · ready for Context Reader</div>
+    <button class="btn" id="export-btn" disabled onclick="exportQueue()" style="font-size:10px;">Export queue JSON →</button>
+  </div>
+</div>
+
+<script>
+// ─── sample posts (platform matches realistic sources) ───
+const ALL_POSTS = [
+  {id:'p01',platform:'news',  title:'Rural hospitals are piloting AI triage tools — with mixed results',           domain:'healthnews.com',    age:'2h ago', eng:3400, reach:82, fit:91, type:'article', snippet:'Several small clinics in the Midwest have begun trials of AI-assisted diagnostic software, but staff training remains a barrier to adoption.'},
+  {id:'p02',platform:'reddit',title:"Anyone else using AI for differential diagnosis in a small practice?",       domain:'r/medicine',        age:'4h ago', eng:847,  reach:74, fit:96, type:'thread',  snippet:"I'm a GP in a rural area experimenting with a few tools. Curious what others have found in real-world settings."},
+  {id:'p03',platform:'linkedin',title:"The real barrier to AI adoption in rural healthcare isn't the technology", domain:'linkedin.com',      age:'6h ago', eng:1240, reach:68, fit:88, type:'post',    snippet:"After speaking with 40+ clinic directors the consistent theme wasn't cost — it was change management and workflow disruption."},
+  {id:'p04',platform:'twitter',title:'5 AI diagnostic tools that actually work for resource-limited settings',    domain:'twitter.com',       age:'1h ago', eng:2100, reach:79, fit:93, type:'thread',  snippet:'A lot of hype, but some tools are genuinely moving the needle. Here is what the peer-reviewed data shows.'},
+  {id:'p05',platform:'news',  title:'FDA clears three new AI-assisted imaging tools for outpatient use',          domain:'medtech.io',        age:'3h ago', eng:5600, reach:88, fit:77, type:'article', snippet:'The FDA has cleared three AI systems designed to work in settings without radiology staff on-site, a significant step for rural clinics.'},
+  {id:'p06',platform:'reddit',title:'Skeptical of AI in medicine — convince me it is not just hype',             domain:'r/health',          age:'8h ago', eng:632,  reach:61, fit:89, type:'thread',  snippet:"I keep seeing breathless coverage but haven't seen real outcome data for rural settings specifically. Change my mind."},
+  {id:'p07',platform:'linkedin',title:'We deployed an AI diagnostic assistant in 3 rural clinics. Here is what happened.',domain:'linkedin.com',age:'12h ago',eng:980,reach:72, fit:97, type:'article', snippet:'Six months of real-world data from clinics in Montana, Wyoming, and South Dakota — the good, bad, and surprising.'},
+  {id:'p08',platform:'twitter',title:'Rural healthcare AI is a massive market that big tech is completely ignoring',domain:'twitter.com',    age:'5h ago', eng:780,  reach:58, fit:71, type:'post',    snippet:'The addressable market for rural AI health tools in the US alone is ~$4.2B. So why is almost nobody building for it?'},
+  {id:'p09',platform:'news',  title:'Study: AI reduces diagnostic errors by 34% in under-resourced clinics',     domain:'nejm.org',          age:'1d ago', eng:8900, reach:94, fit:95, type:'article', snippet:'A multi-site randomised trial shows a significant reduction in misdiagnosis rates when AI tools are used alongside physicians.'},
+  {id:'p10',platform:'quora', title:'What are the main challenges of implementing AI in rural medical clinics?',  domain:'quora.com',         age:'2d ago', eng:420,  reach:52, fit:84, type:'thread',  snippet:'Asked by a health policy researcher. 12 answers from physicians, technologists, and administrators across the US.'},
+  {id:'p11',platform:'reddit',title:'AI caught something my GP missed — sharing my experience',                   domain:'r/PatientExperiences',age:'3h ago',eng:2340,reach:77, fit:72, type:'thread',  snippet:"Not saying replace doctors, but this tool gave me a second opinion that turned out to be correct. Here is what happened."},
+  {id:'p12',platform:'linkedin',title:'Should small clinics be early or late adopters of AI diagnostics?',       domain:'linkedin.com',      age:'7h ago', eng:560,  reach:55, fit:80, type:'post',    snippet:'Making the case for waiting until the technology matures vs. the real cost of delayed access to better diagnostic care.'},
+];
+
+const PLATFORM_MAP = {reddit:'reddit',twitter:'twitter',linkedin:'linkedin',news:'news',quora:'quora',youtube:'quora',facebook:'reddit'};
+
+// ─── state ───
+let config = null;
+let results = [];
+let queued = new Set();
+let skipped = new Set();
+let crawling = false;
+
+// ─── event delegation on feed ───
+document.getElementById('feed').addEventListener('click', function(e) {
+  const btn = e.target.closest('.ca-btn');
+  if (!btn) return;
+  const card = btn.closest('.card');
+  if (!card) return;
+  const id = card.dataset.id;
+  if (btn.classList.contains('q-btn')) doQueue(id);
+  else if (btn.classList.contains('s-btn')) doSkip(id);
+  else if (btn.classList.contains('p-btn')) doPreview(id);
+});
+
+// ─── source toggles ───
+document.querySelectorAll('.tog').forEach(tog => {
+  tog.addEventListener('click', function() {
+    this.classList.toggle('on');
+    if (results.length) renderFeed();
+  });
+});
+
+// ─── reach slider ───
+document.getElementById('reach-slider').addEventListener('input', function() {
+  document.getElementById('reach-disp').textContent = this.value;
+  if (results.length) renderFeed();
+});
+
+// ─── parse config from textarea ───
+function parseConfig() {
+  const raw = document.getElementById('cfg-input').value.trim();
+  const ta = document.getElementById('cfg-input');
+  const errEl = document.getElementById('cfg-err');
+  const parsedEl = document.getElementById('cfg-parsed');
+
+  if (!raw) {
+    showCfgError('Nothing to parse — paste your Campaign Config JSON first.');
+    return;
+  }
+
+  let cfg;
+  try {
+    cfg = JSON.parse(raw);
+  } catch(e) {
+    ta.classList.remove('valid'); ta.classList.add('invalid');
+    showCfgError('Invalid JSON: ' + e.message);
+    return;
+  }
+
+  // validate required fields
+  const missing = [];
+  if (!cfg.campaign_id)   missing.push('campaign_id');
+  if (!cfg.topic)         missing.push('topic');
+  if (!cfg.destination_url) missing.push('destination_url');
+
+  if (missing.length) {
+    ta.classList.remove('valid'); ta.classList.add('invalid');
+    showCfgError('Missing required fields: ' + missing.join(', ') + '. Make sure you compiled the config in Module 1 first.');
+    return;
+  }
+
+  // success
+  ta.classList.remove('invalid'); ta.classList.add('valid');
+  errEl.classList.remove('show');
+  applyConfig(cfg);
+}
+
+function showCfgError(msg) {
+  const errEl = document.getElementById('cfg-err');
+  const parsedEl = document.getElementById('cfg-parsed');
+  errEl.textContent = '⚠ ' + msg;
+  errEl.classList.add('show');
+  parsedEl.classList.remove('show');
+  setPill('CONFIG ERROR', false, true);
+}
+
+function applyConfig(cfg) {
+  config = cfg;
+
+  // update sidebar stats from actual config values
+  document.getElementById('s-id').textContent   = cfg.campaign_id || '—';
+  document.getElementById('s-name').textContent  = cfg.campaign_name || '—';
+  document.getElementById('s-name').title        = cfg.campaign_name || '';
+  document.getElementById('s-kw').textContent    = (cfg.keywords || []).length + ' terms';
+  document.getElementById('s-plat').textContent  = (cfg.target_platforms || []).length + ' active';
+  document.getElementById('s-int').textContent   = cfg.promotion_intensity || '—';
+  document.getElementById('s-mpd').textContent   = cfg.max_posts_per_day || '—';
+
+  // apply reach score from config
+  if (cfg.min_reach_score != null) {
+    document.getElementById('reach-slider').value = cfg.min_reach_score;
+    document.getElementById('reach-disp').textContent = cfg.min_reach_score;
+  }
+
+  // sync platform toggles to config's target_platforms
+  const platMap = {reddit:'tog-reddit',twitter:'tog-twitter',linkedin:'tog-linkedin',quora:'tog-quora',youtube:'tog-quora',facebook:'tog-reddit',news:'tog-news'};
+  const activePlatforms = (cfg.target_platforms || []).map(p => p.toLowerCase());
+
+  // highlight source labels that are active in config
+  ['news','search','reddit','twitter','linkedin','quora'].forEach(src => {
+    const lbl = document.getElementById('src-' + src + '-lbl');
+    const tog = document.getElementById('tog-' + src);
+    const isActive = activePlatforms.some(p => PLATFORM_MAP[p] === src || p === src);
+    if (lbl) lbl.className = 'src-name' + (isActive ? ' from-cfg' : '');
+    if (tog && isActive) tog.classList.add('on');
+    else if (tog && !isActive) tog.classList.remove('on');
+  });
+
+  // show parsed config summary chips
+  const parsedEl = document.getElementById('cfg-parsed');
+  const kws = (cfg.keywords || []).slice(0, 3).join(', ') + (cfg.keywords && cfg.keywords.length > 3 ? '…' : '');
+  parsedEl.innerHTML = `
+    <span class="cfg-chip">id: <b>${cfg.campaign_id}</b></span>
+    <span class="cfg-chip">name: <b>${cfg.campaign_name || '—'}</b></span>
+    <span class="cfg-chip">topic: <b>${cfg.topic.substring(0,40)}${cfg.topic.length>40?'…':''}</b></span>
+    <span class="cfg-chip">keywords: <b>${kws || '—'}</b></span>
+    <span class="cfg-chip">reach ≥ <b>${cfg.min_reach_score ?? 40}</b></span>
+    <span class="cfg-chip">intensity: <b>${cfg.promotion_intensity || '—'}</b></span>
+  `;
+  parsedEl.classList.add('show');
+
+  document.getElementById('crawl-btn').disabled = false;
+  setPill('READY', false, false);
+}
+
+// ─── demo loader ───
+function loadDemo() {
+  const demo = {
+    campaign_id: 'cmp_DEMO01',
+    campaign_name: 'AI in Healthcare Q3',
+    topic: 'How AI is changing diagnostics for small clinics in rural areas',
+    destination_url: 'https://yourblog.com/ai-rural-healthcare',
+    keywords: ['AI diagnostics','rural healthcare AI','clinic AI tools','medical AI small practice'],
+    excluded_domains: ['competitor.com'],
+    target_platforms: ['reddit','twitter','linkedin','news','quora'],
+    promotion_intensity: 'subtle',
+    link_allowed: false,
+    max_posts_per_day: 10,
+    min_reach_score: 40,
+    start_date: '2026-04-27',
+    end_date: '2026-05-27',
+    created_at: new Date().toISOString()
+  };
+  document.getElementById('cfg-input').value = JSON.stringify(demo, null, 2);
+  document.getElementById('cfg-err').classList.remove('show');
+  document.getElementById('cfg-input').classList.remove('invalid');
+  applyConfig(demo);
+  document.getElementById('cfg-input').classList.add('valid');
+}
+
+// ─── crawl ───
+function runCrawl() {
+  if (!config || crawling) return;
+  crawling = true;
+  results = []; queued.clear(); skipped.clear();
+
+  const feed = document.getElementById('feed');
+  feed.innerHTML = '';
+  document.getElementById('crawl-btn').disabled = true;
+  document.getElementById('queue-all-btn').disabled = true;
+  document.getElementById('export-btn').disabled = true;
+  document.getElementById('clear-btn').disabled = true;
+  ['st-found','st-queued','st-skip','st-dedup','ex-q','ex-t'].forEach(id => {
+    document.getElementById(id).textContent = '0';
+  });
+  setPill('RUNNING', true, false);
+
+  const minR = parseInt(document.getElementById('reach-slider').value);
+  const maxN = parseInt(document.getElementById('max-results').value) || 12;
+  const kws  = (config.keywords || ['AI']).slice(0,2);
+  const plats = (config.target_platforms || []).join(', ');
+
+  // build log sequence from actual config values
+  const logs = [
+    [300,  'ok',   `Campaign loaded: ${config.campaign_id} — "${config.campaign_name}"`],
+    [700,  '',     `Querying Google News → "${kws[0]}"`],
+    [1100, 'ok',   `Google News: 18 articles found`],
+    [1350, '',     `Querying Google Search → "${kws[1] || kws[0]}"`],
+    [1700, 'ok',   `Google Search: 12 results indexed`],
+    [1900, '',     `Scanning Reddit threads matching topic...`],
+    [2300, 'ok',   `Reddit: 11 threads matched`],
+    [2500, '',     `Scanning Twitter/X for: ${kws[0]}...`],
+    [2800, 'ok',   `Twitter/X: 9 posts matched`],
+    [3000, '',     `Scanning LinkedIn posts...`],
+    [3300, 'ok',   `LinkedIn: 8 posts matched`],
+    [3500, '',     `Running dedup filter against seen-post store...`],
+    [3800, 'warn', `Deduped 4 previously seen URLs`],
+    [4000, '',     `Scoring candidates — relevance × 0.6 + reach × 0.4...`],
+    [4300, '',     `Applying excluded_domains filter: ${(config.excluded_domains||[]).join(', ')||'none'}...`],
+    [4600, '',     `Applying min_reach_score filter (≥${minR})...`],
+    [4900, 'ok',   `Crawler complete`],
+  ];
+
+  logs.forEach(([delay, type, msg]) => setTimeout(() => addLog(msg, type), delay));
+
+  setTimeout(() => {
+    // filter posts by active platform toggles and reach from config
+    const activeSrcs = getActiveSrcs();
+    const excl = (config.excluded_domains || []).map(d => d.toLowerCase());
+    const filtered = ALL_POSTS
+      .filter(p => p.reach >= minR)
+      .filter(p => activeSrcs.includes(p.platform))
+      .filter(p => !excl.some(d => p.domain.toLowerCase().includes(d)))
+      .slice(0, maxN);
+
+    results = filtered;
+    document.getElementById('st-found').textContent = results.length;
+    document.getElementById('st-dedup').textContent = '4';
+    document.getElementById('ex-t').textContent = results.length;
+    renderFeed();
+    setPill(`DONE · ${results.length} results`, false, false);
+    document.getElementById('crawl-btn').disabled = false;
+    crawling = false;
+  }, 5100);
+}
+
+// ─── rendering ───
+function getActiveSrcs() {
+  const active = [];
+  document.querySelectorAll('.tog.on').forEach(t => {
+    const src = t.dataset.src;
+    if (src === 'search') active.push('news');
+    else active.push(src);
+  });
+  return [...new Set(active)];
+}
+
+function getVisibleResults() {
+  const minR = parseInt(document.getElementById('reach-slider').value);
+  const srcs = getActiveSrcs();
+  return results.filter(p => p.reach >= minR && srcs.includes(p.platform));
+}
+
+function scoreColor(s){ return s>=80?'#4caf7d':s>=60?'#c8a84b':'#c85a4a'; }
+
+function pbClass(p){ return {reddit:'pb-reddit',twitter:'pb-twitter',linkedin:'pb-linkedin',news:'pb-news',quora:'pb-quora'}[p]||'pb-news'; }
+function pbLabel(p){ return {reddit:'REDDIT',twitter:'TWITTER/X',linkedin:'LINKEDIN',news:'NEWS',quora:'QUORA'}[p]||p.toUpperCase(); }
+
+function makeCard(post) {
+  const isQ = queued.has(post.id), isS = skipped.has(post.id);
+  const score = Math.round(post.reach * 0.4 + post.fit * 0.6);
+  const sc = scoreColor(score);
+  return `<div class="card${isQ?' is-queued':''}${isS?' is-skipped':''}" data-id="${post.id}">
+    <div class="card-hdr">
+      <span class="pbadge ${pbClass(post.platform)}">${pbLabel(post.platform)}</span>
+      <div class="card-title">${post.title}${isQ?'<span class="stag stag-q">QUEUED</span>':''}${isS?'<span class="stag stag-s">SKIPPED</span>':''}</div>
+    </div>
+    <div class="card-meta">${post.domain} · <span>${post.age}</span> · <span>${post.eng.toLocaleString()} engagements</span> · <span>${post.type}</span></div>
+    <div class="card-snippet">${post.snippet}</div>
+    <div class="score-row">
+      <span style="min-width:58px">Relevance&nbsp;<b style="color:var(--fg)">${post.fit}</b></span>
+      <span style="min-width:46px">Reach&nbsp;<b style="color:var(--fg)">${post.reach}</b></span>
+      <span style="min-width:56px">Combined&nbsp;<b style="color:${sc}">${score}</b></span>
+      <div class="sbar"><div class="sbar-fill" style="width:${score}%;background:${sc}"></div></div>
+    </div>
+    <div class="card-actions">
+      <button class="ca-btn q-btn" ${isQ?'disabled':''}>+ Queue</button>
+      <button class="ca-btn p-btn">Preview</button>
+      <button class="ca-btn s-btn" ${isS?'disabled':''}>Skip</button>
+    </div>
+  </div>`;
+}
+
+function renderFeed() {
+  const visible = getVisibleResults().sort((a,b) => {
+    return (Math.round(b.reach*.4+b.fit*.6)) - (Math.round(a.reach*.4+a.fit*.6));
+  });
+  const feed = document.getElementById('feed');
+  feed.innerHTML = visible.length
+    ? visible.map(makeCard).join('')
+    : '<div class="feed-empty"><div class="icon">⌁</div><p>No results match current filters.</p></div>';
+  document.getElementById('queue-all-btn').disabled = visible.length === 0;
+  syncStats();
+}
+
+function addLog(msg, type) {
+  const feed = document.getElementById('feed');
+  const ts = new Date().toLocaleTimeString('en-GB',{hour12:false});
+  const d = document.createElement('div');
+  d.className = 'log-line' + (type==='ok'?' ok':type==='warn'?' warn':type==='err'?' err-line':'');
+  d.innerHTML = `<span class="ts">[${ts}]</span><span class="msg">${msg}</span>`;
+  feed.appendChild(d);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+// ─── queue/skip/preview ───
+function doQueue(id) {
+  queued.add(id); skipped.delete(id);
+  updateCard(id); syncStats();
+}
+function doSkip(id) {
+  skipped.add(id); queued.delete(id);
+  updateCard(id); syncStats();
+}
+function doPreview(id) {
+  const p = results.find(r=>r.id===id);
+  if (p) alert(`PREVIEW\n\n${p.title}\n\n${p.domain} · ${p.age}\n\n${p.snippet}`);
+}
+function updateCard(id) {
+  const card = document.querySelector(`.card[data-id="${id}"]`);
+  if (!card) return;
+  const isQ = queued.has(id), isS = skipped.has(id);
+  card.className = 'card'+(isQ?' is-queued':'')+(isS?' is-skipped':'');
+  const titleEl = card.querySelector('.card-title');
+  titleEl.querySelectorAll('.stag').forEach(t=>t.remove());
+  if (isQ) titleEl.insertAdjacentHTML('beforeend','<span class="stag stag-q">QUEUED</span>');
+  if (isS) titleEl.insertAdjacentHTML('beforeend','<span class="stag stag-s">SKIPPED</span>');
+  card.querySelector('.q-btn').disabled = isQ;
+  card.querySelector('.s-btn').disabled = isS;
+}
+function queueAll() {
+  results.forEach(r=>{ queued.add(r.id); skipped.delete(r.id); });
+  document.querySelectorAll('.card').forEach(c=>updateCard(c.dataset.id));
+  syncStats();
+}
+function clearAll() {
+  queued.clear(); skipped.clear();
+  document.querySelectorAll('.card').forEach(c=>updateCard(c.dataset.id));
+  syncStats();
+}
+
+function syncStats() {
+  document.getElementById('st-queued').textContent = queued.size;
+  document.getElementById('st-skip').textContent = skipped.size;
+  document.getElementById('ex-q').textContent = queued.size;
+  document.getElementById('export-btn').disabled = queued.size === 0;
+  document.getElementById('clear-btn').disabled = queued.size === 0 && skipped.size === 0;
+  const vis = getVisibleResults();
+  document.getElementById('toolbar-label').textContent = vis.length + ' results · ' + queued.size + ' queued';
+}
+
+function setPill(txt, running, error) {
+  const el = document.getElementById('pill');
+  el.textContent = txt;
+  el.className = 'pill' + (running?' running':error?' error':'');
+}
+
+// ─── export ───
+function exportQueue() {
+  if (!queued.size) return;
+  const data = {
+    campaign_id: config?.campaign_id,
+    campaign_name: config?.campaign_name,
+    topic: config?.topic,
+    destination_url: config?.destination_url,
+    promotion_intensity: config?.promotion_intensity,
+    exported_at: new Date().toISOString(),
+    queued_posts: results.filter(r=>queued.has(r.id)).map(r=>({
+      post_id: r.id,
+      campaign_id: config?.campaign_id,
+      platform: r.platform,
+      title: r.title,
+      url: r.url,
+      snippet: r.snippet,
+      reach_score: r.reach,
+      relevance_score: r.fit,
+      combined_score: Math.round(r.reach*.4+r.fit*.6),
+      content_type: r.type,
+      queued_at: new Date().toISOString(),
+      status: 'pending_context_read'
+    }))
+  };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download = `crawler_queue_${config?.campaign_id||'export'}.json`;
+  a.click();
+}
+</script>

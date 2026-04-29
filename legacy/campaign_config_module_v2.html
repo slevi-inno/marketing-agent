@@ -1,0 +1,376 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;1,300&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#1a1a16;--ink2:#4a4a42;--ink3:#8a8a7e;
+  --paper:#f5f3ee;--paper2:#eeebe3;--paper3:#e4e0d5;
+  --accent:#c84b2f;--accent2:#e8915a;
+  --border:rgba(26,26,22,0.15);--border2:rgba(26,26,22,0.28);
+  --ok:#3a7a3a;--ok-bg:rgba(58,122,58,0.08);--ok-border:rgba(58,122,58,0.2);
+  --err:#c84b2f;--err-bg:rgba(200,75,47,0.08);--err-border:rgba(200,75,47,0.2);
+  --mono:'DM Mono',monospace;--serif:'Fraunces',Georgia,serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --ink:#f0ede4;--ink2:#c0bdb0;--ink3:#7a7a6e;
+    --paper:#1a1916;--paper2:#222118;--paper3:#2a2820;
+    --accent:#e8704a;--accent2:#f0a070;
+    --border:rgba(240,237,228,0.12);--border2:rgba(240,237,228,0.24);
+    --ok:#6fc96f;--ok-bg:rgba(60,160,60,0.1);--ok-border:rgba(60,160,60,0.22);
+    --err:#e8704a;--err-bg:rgba(232,112,74,0.1);--err-border:rgba(232,112,74,0.22);
+  }
+}
+body{font-family:var(--mono);background:var(--paper);color:var(--ink);font-size:13px;line-height:1.6;}
+
+.shell{display:grid;grid-template-columns:1fr 1fr;height:660px;}
+
+/* ── LEFT: form ── */
+.form-side{padding:24px 20px;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;gap:0;}
+.masthead{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.masthead h1{font-family:var(--serif);font-size:21px;font-weight:300;color:var(--ink);letter-spacing:-0.02em;}
+.masthead h1 em{font-style:italic;color:var(--accent);}
+.masthead p{font-size:10px;color:var(--ink3);margin-top:3px;letter-spacing:0.05em;text-transform:uppercase;}
+
+.section{margin-bottom:18px;}
+.sec-title{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:10px;color:var(--ink2);margin-bottom:3px;letter-spacing:0.02em;}
+.field input,.field textarea,.field select{
+  width:100%;background:var(--paper2);border:1px solid var(--border);border-radius:3px;
+  padding:6px 9px;font-family:var(--mono);font-size:12px;color:var(--ink);
+  outline:none;transition:border-color .15s,background .15s;resize:none;
+}
+.field input:focus,.field textarea:focus{border-color:var(--accent);background:var(--paper);}
+.field textarea{height:56px;line-height:1.5;}
+.hint{font-size:10px;color:var(--ink3);margin-top:2px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+
+/* tag input */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:4px;background:var(--paper2);border:1px solid var(--border);border-radius:3px;padding:5px 7px;min-height:34px;cursor:text;transition:border-color .15s;align-items:center;}
+.tag-wrap:focus-within{border-color:var(--accent);}
+.tag{display:inline-flex;align-items:center;gap:3px;background:var(--paper3);border:1px solid var(--border2);border-radius:2px;padding:1px 6px;font-size:11px;color:var(--ink2);}
+.tag button{background:none;border:none;cursor:pointer;color:var(--ink3);font-size:13px;padding:0;line-height:1;font-family:var(--mono);}
+.tag button:hover{color:var(--accent);}
+.tag-input{border:none;outline:none;background:transparent;font-family:var(--mono);font-size:12px;color:var(--ink);min-width:70px;flex:1;}
+
+/* platform grid */
+.plat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.plat-btn{padding:6px 4px;border:1px solid var(--border);border-radius:3px;background:var(--paper2);color:var(--ink2);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .15s;text-align:center;}
+.plat-btn:hover{border-color:var(--border2);color:var(--ink);}
+.plat-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+/* intensity */
+.int-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.int-btn{padding:6px 4px;border:1px solid var(--border);border-radius:3px;background:var(--paper2);color:var(--ink2);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .15s;text-align:center;line-height:1.4;}
+.int-btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+
+.compile-btn{width:100%;margin-top:4px;padding:10px;background:var(--accent);border:none;border-radius:3px;font-family:var(--mono);font-size:12px;font-weight:500;color:#fff;cursor:pointer;letter-spacing:0.04em;transition:background .15s;}
+.compile-btn:hover{background:var(--accent2);}
+
+/* ── RIGHT: output ── */
+.output-side{padding:24px 20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;background:var(--paper);}
+
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--ink3);text-align:center;}
+.empty-state strong{font-family:var(--serif);font-size:17px;font-weight:300;color:var(--ink2);}
+.empty-state p{font-size:11px;line-height:1.7;max-width:200px;}
+
+.out-block{border:1px solid var(--border);border-radius:5px;overflow:hidden;flex-shrink:0;}
+.out-hdr{padding:7px 12px;background:var(--paper2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.out-hdr-label{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink3);}
+.copy-btn{font-size:10px;padding:2px 8px;border:1px solid var(--border2);border-radius:2px;background:transparent;color:var(--ink2);cursor:pointer;font-family:var(--mono);transition:all .15s;}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* validation chips */
+.val-grid{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;}
+.vchip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:2px;}
+.vchip.ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-border);}
+.vchip.err{background:var(--err-bg);color:var(--err);border:1px solid var(--err-border);}
+.vchip .icon{font-size:12px;font-style:normal;}
+
+/* json output */
+.out-body{padding:12px;font-size:11px;line-height:1.7;color:var(--ink2);white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;}
+
+/* prompt */
+.prompt-body{font-family:var(--serif);font-size:13px;font-weight:300;line-height:1.9;color:var(--ink);font-style:italic;white-space:pre-wrap;word-break:break-word;padding:14px;max-height:200px;overflow-y:auto;}
+</style>
+
+<div class="shell">
+
+  <!-- FORM -->
+  <div class="form-side">
+    <div class="masthead">
+      <h1>Campaign <em>config</em></h1>
+      <p>Module 1 of 6 · Promotion engine</p>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Core identity</div>
+      <div class="field">
+        <label>Campaign name</label>
+        <input id="f-name" type="text" placeholder="e.g. AI in healthcare Q3"/>
+      </div>
+      <div class="field">
+        <label>Topic — be specific, not broad</label>
+        <textarea id="f-topic" placeholder="e.g. How AI is changing diagnostics for small clinics in rural areas"></textarea>
+        <div class="hint">The comment generator reads this verbatim. Vague = vague comments.</div>
+      </div>
+      <div class="field">
+        <label>Destination URL</label>
+        <input id="f-url" type="url" placeholder="https://yourblog.com/article"/>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Search keywords</div>
+      <div class="field">
+        <label>Keywords (type + Enter)</label>
+        <div class="tag-wrap" id="kw-wrap" onclick="document.getElementById('kw-in').focus()">
+          <input id="kw-in" class="tag-input" placeholder="Type + Enter"/>
+        </div>
+        <div class="hint">Used by the crawler — add 4–8 focused terms.</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Exclusions</div>
+      <div class="field">
+        <label>Excluded domains (type + Enter)</label>
+        <div class="tag-wrap" id="ex-wrap" onclick="document.getElementById('ex-in').focus()">
+          <input id="ex-in" class="tag-input" placeholder="competitor.com + Enter"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Target platforms</div>
+      <div class="plat-grid">
+        <button class="plat-btn on" data-p="reddit">Reddit</button>
+        <button class="plat-btn on" data-p="twitter">Twitter/X</button>
+        <button class="plat-btn on" data-p="linkedin">LinkedIn</button>
+        <button class="plat-btn on" data-p="quora">Quora</button>
+        <button class="plat-btn on" data-p="youtube">YouTube</button>
+        <button class="plat-btn on" data-p="facebook">Facebook</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Promotion rules</div>
+      <div class="field">
+        <label>Intensity</label>
+        <div class="int-row">
+          <button class="int-btn on" data-i="subtle">Subtle<br><span style="opacity:.55;font-size:9px;">value only</span></button>
+          <button class="int-btn" data-i="moderate">Moderate<br><span style="opacity:.55;font-size:9px;">natural mention</span></button>
+          <button class="int-btn" data-i="direct">Direct<br><span style="opacity:.55;font-size:9px;">always link</span></button>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Max posts / day</label>
+          <input id="f-maxposts" type="number" value="10" min="1" max="100"/>
+        </div>
+        <div class="field">
+          <label>Min reach score (0–100)</label>
+          <input id="f-minreach" type="number" value="40" min="0" max="100"/>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Start date</label>
+          <input id="f-start" type="date"/>
+        </div>
+        <div class="field">
+          <label>End date</label>
+          <input id="f-end" type="date"/>
+        </div>
+      </div>
+    </div>
+
+    <button class="compile-btn" onclick="compile()">Compile config →</button>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-side" id="output-side">
+    <div class="empty-state">
+      <strong>Nothing compiled yet</strong>
+      <p>Fill in the form and hit "Compile config" to generate the JSON and system prompt.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── state ──
+const tags = { kw: [], ex: [] };
+let intensity = 'subtle';
+let campaignId = 'cmp_' + Math.random().toString(36).slice(2,8).toUpperCase();
+
+// ── tag inputs ──
+function setupTagInput(inputId, wrapId, type) {
+  document.getElementById(inputId).addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const val = this.value.trim();
+    if (!val || tags[type].includes(val)) { this.value = ''; return; }
+    tags[type].push(val);
+    const wrap = document.getElementById(wrapId);
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.dataset.val = val;
+    span.innerHTML = val + '<button type="button">&times;</button>';
+    span.querySelector('button').addEventListener('click', function() {
+      tags[type] = tags[type].filter(t => t !== val);
+      span.remove();
+    });
+    wrap.insertBefore(span, this);
+    this.value = '';
+  });
+}
+setupTagInput('kw-in', 'kw-wrap', 'kw');
+setupTagInput('ex-in', 'ex-wrap', 'ex');
+
+// ── platform toggles ──
+document.querySelectorAll('.plat-btn').forEach(btn => {
+  btn.addEventListener('click', function() { this.classList.toggle('on'); });
+});
+
+// ── intensity toggles ──
+document.querySelectorAll('.int-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.int-btn').forEach(b => b.classList.remove('on'));
+    this.classList.add('on');
+    intensity = this.dataset.i;
+  });
+});
+
+// ── default dates ──
+const today = new Date().toISOString().split('T')[0];
+const future = new Date(Date.now() + 30 * 864e5).toISOString().split('T')[0];
+document.getElementById('f-start').value = today;
+document.getElementById('f-end').value = future;
+
+// ── collect form data ──
+function getFormData() {
+  const platforms = [];
+  document.querySelectorAll('.plat-btn.on').forEach(b => platforms.push(b.dataset.p));
+  return {
+    campaign_id: campaignId,
+    campaign_name: document.getElementById('f-name').value.trim(),
+    topic: document.getElementById('f-topic').value.trim(),
+    destination_url: document.getElementById('f-url').value.trim(),
+    keywords: [...tags.kw],
+    excluded_domains: [...tags.ex],
+    target_platforms: platforms,
+    promotion_intensity: intensity,
+    link_allowed: intensity !== 'subtle',
+    max_posts_per_day: parseInt(document.getElementById('f-maxposts').value) || 10,
+    min_reach_score: parseInt(document.getElementById('f-minreach').value) || 40,
+    start_date: document.getElementById('f-start').value || null,
+    end_date: document.getElementById('f-end').value || null,
+    created_at: new Date().toISOString()
+  };
+}
+
+// ── validation ──
+function validate(d) {
+  return [
+    { label: 'Campaign name',   ok: d.campaign_name.length > 0 },
+    { label: 'Topic (20+ chars)', ok: d.topic.length >= 20 },
+    { label: 'Destination URL',   ok: d.destination_url.startsWith('http') },
+    { label: 'Keywords (min 2)', ok: d.keywords.length >= 2 },
+    { label: 'Platforms selected', ok: d.target_platforms.length > 0 },
+    { label: 'Date range set',   ok: !!(d.start_date && d.end_date) },
+  ];
+}
+
+// ── system prompt ──
+function buildPrompt(d) {
+  const intensityLine = {
+    subtle:   'Never drop a promotional link or make a hard sell. If the offering is relevant, reference it as a natural part of your perspective only.',
+    moderate: 'You may naturally mention the offering and include the link when it genuinely adds value to the conversation.',
+    direct:   'Include the destination URL with a clear call to action when contextually appropriate.'
+  }[d.promotion_intensity] || '';
+  return `You are a knowledgeable, thoughtful commenter engaging authentically in online conversations about the following topic:
+
+"${d.topic}"
+
+Your comments should add genuine value — insight, perspective, or useful information — that stands on its own merits. You are not a marketer. You are a person who cares deeply about this subject.
+
+${intensityLine}
+
+The offering you represent: ${d.destination_url || '[destination URL not set]'}
+
+Platforms: ${d.target_platforms.join(', ')}.
+
+Rules:
+— Never start a comment with "I" or a promotional phrase.
+— Never use corporate or marketing language.
+— Match the tone and register of the platform and thread.
+— If a comment would feel forced or off-topic, return an empty result instead.
+— Always read the full context before generating.`;
+}
+
+// ── escape html ──
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ── copy helper ──
+function copyText(id, btn) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.innerText || el.textContent).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+// ── COMPILE ──
+function compile() {
+  const d = getFormData();
+  const checks = validate(d);
+  const allOk = checks.every(c => c.ok);
+  const json = JSON.stringify(d, null, 2);
+  const prompt = buildPrompt(d);
+
+  const validationHTML = checks.map(c =>
+    `<span class="vchip ${c.ok ? 'ok' : 'err'}">
+      <i class="icon">${c.ok ? '✓' : '✗'}</i>${esc(c.label)}
+    </span>`
+  ).join('');
+
+  const out = document.getElementById('output-side');
+
+  // fully replace contents — no leftover empty-state
+  out.innerHTML = `
+    <div class="out-block">
+      <div class="out-hdr">
+        <span class="out-hdr-label">Validation · ${allOk ? 'all checks passed' : 'issues found'}</span>
+      </div>
+      <div class="val-grid">${validationHTML}</div>
+    </div>
+
+    <div class="out-block">
+      <div class="out-hdr">
+        <span class="out-hdr-label">Config JSON · ${esc(d.campaign_id)}</span>
+        <button class="copy-btn" onclick="copyText('json-out', this)">Copy</button>
+      </div>
+      <div class="out-body" id="json-out">${esc(json)}</div>
+    </div>
+
+    <div class="out-block">
+      <div class="out-hdr">
+        <span class="out-hdr-label">System prompt preview</span>
+        <button class="copy-btn" onclick="copyText('prompt-out', this)">Copy</button>
+      </div>
+      <div class="prompt-body" id="prompt-out">${esc(prompt)}</div>
+    </div>
+  `;
+}
+</script>
